@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>星轨社区 · 深空纪元玩家论坛</title>
+<style>
+  :root{
+    --blue:#0078D7;
+    --ink:#fff;
+    --line:#e6e9ef;
+    --text:#1b2029;
+    --muted:#7b8494;
+    --brand:#2f6bff;
+    --accent:#ff6a1f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    background:#eef1f6;
+    color:var(--text);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans SC","Segoe UI",Arial,sans-serif;
+    font-size:14px;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;}
+
+  /* ===== 论坛：顶栏 ===== */
+  .topbar{
+    background:#151a23;
+    color:#fff;
+  }
+  .topbar-inner{
+    max-width:1120px;margin:0 auto;padding:0 20px;
+    height:56px;display:flex;align-items:center;gap:26px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:.02em;white-space:nowrap;}
+  .logo i{
+    width:26px;height:26px;border-radius:7px;display:block;
+    background:linear-gradient(135deg,#4f8dff,#8b5cf6);
+    box-shadow:0 2px 8px rgba(79,141,255,.45);
+  }
+  .nav{display:flex;gap:4px;margin-left:6px;}
+  .nav a{
+    padding:7px 12px;border-radius:7px;color:#c4ccdb;font-size:14px;
+    transition:.15s;
+  }
+  .nav a:hover{background:rgba(255,255,255,.08);color:#fff;}
+  .nav a.on{background:rgba(79,141,255,.18);color:#fff;}
+  .search{
+    margin-left:auto;display:flex;align-items:center;gap:8px;
+    background:#242b37;border:1px solid #333d4d;border-radius:8px;
+    padding:6px 10px;color:#98a2b3;width:230px;
+  }
+  .search input{
+    all:unset;flex:1;color:#e5eaf2;font-size:13px;min-width:0;
+  }
+  .search input::placeholder{color:#6f7a8c;}
+  .topbar .login{
+    padding:7px 14px;border-radius:7px;background:#2f6bff;border:0;color:#fff;
+    font-size:13px;cursor:pointer;
+  }
+  .topbar .login:hover{background:#3f79ff;}
+
+  /* ===== 论坛：主体 ===== */
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 20px 48px;}
+  .crumb{color:var(--muted);font-size:12.5px;margin:2px 0 14px;}
+  .crumb b{color:#3d4656;font-weight:500;}
+
+  .notice{
+    display:flex;align-items:center;gap:8px;
+    background:#e9efff;border:1px solid #d5e2ff;color:#2e4fa8;
+    border-radius:8px;padding:9px 14px;font-size:12.5px;margin-bottom:16px;
+  }
+  .notice span{background:#2f6bff;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;}
+
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 1px 2px rgba(21,26,35,.04);
+  }
+
+  /* 诱饵：资源下载卡 */
+  .bait{
+    display:flex;gap:18px;padding:18px;align-items:flex-start;
+    border:1px solid #ffd9c4;background:linear-gradient(180deg,#fff8f3,#fff);
+    margin-bottom:16px;
+  }
+  .cover{
+    flex:0 0 auto;width:132px;height:88px;border-radius:9px;
+    background:
+      radial-gradient(circle at 78% 22%, rgba(255,255,255,.55), transparent 42%),
+      linear-gradient(135deg,#1f6feb,#12b981 62%,#f59e0b);
+    color:#fff;font-weight:800;font-size:20px;letter-spacing:.03em;
+    display:grid;place-items:center;text-shadow:0 1px 3px rgba(0,0,0,.25);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+  }
+  .bait-main{flex:1;min-width:0;}
+  .bait h2{
+    font-size:17px;margin:0 0 6px;font-weight:600;line-height:1.45;
+  }
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .tag{
+    font-size:11.5px;padding:2px 7px;border-radius:4px;
+    background:#eef2ff;color:#3b5bdb;
+  }
+  .tag.res{background:#fff1e8;color:#d9541b;}
+  .tag.pin{background:#ffe9e9;color:#d33;}
+  .meta{color:var(--muted);font-size:12.5px;line-height:1.6;}
+  .meta b{color:#3d4656;font-weight:500;}
+  .desc{color:#5b6474;font-size:13px;line-height:1.65;margin:8px 0 0;}
+  .bait-side{
+    flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;
+    padding-top:6px;
+  }
+  .download{
+    border:0;cursor:pointer;
+    background:linear-gradient(180deg,#ff7a33,#ff5f0a);
+    color:#fff;font-size:15px;font-weight:600;
+    padding:11px 26px;border-radius:9px;
+    box-shadow:0 6px 16px rgba(255,95,10,.32);
+    transition:.15s;
+  }
+  .download:hover{filter:brightness(1.05);transform:translateY(-1px);}
+  .download:active{transform:translateY(0);}
+  .bait-side small{color:#a2a9b6;font-size:11.5px;}
+
+  /* 两栏 */
+  .cols{display:grid;grid-template-columns:1fr 288px;gap:16px;align-items:start;}
+  .panel-head{
+    display:flex;align-items:center;gap:14px;padding:14px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .panel-head h3{font-size:15px;margin:0;font-weight:600;}
+  .tabs{display:flex;gap:2px;margin-left:auto;}
+  .tabs span{
+    padding:5px 10px;border-radius:6px;color:var(--muted);font-size:13px;cursor:pointer;
+  }
+  .tabs span.on{background:#eef2ff;color:#2f6bff;font-weight:500;}
+
+  .row{
+    display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid #f1f3f7;
+    align-items:center;
+  }
+  .row:last-child{border-bottom:0;}
+  .row:hover{background:#fafbfd;}
+  .ava{
+    flex:0 0 auto;width:34px;height:34px;border-radius:9px;
+    background:var(--c,#94a3b8);color:#fff;font-size:14px;font-weight:600;
+    display:grid;place-items:center;opacity:.92;
+  }
+  .row .t{flex:1;min-width:0;}
+  .row .title{
+    font-size:14.5px;font-weight:500;line-height:1.45;margin-bottom:4px;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  }
+  .row .title:hover{color:var(--brand);}
+  .row .sub{color:var(--muted);font-size:12px;}
+  .row .stat{
+    flex:0 0 auto;text-align:right;color:var(--muted);font-size:12px;line-height:1.6;
+  }
+  .row .stat b{color:#3d4656;font-weight:600;}
+
+  /* 侧栏 */
+  .side .card{padding:14px 16px;margin-bottom:16px;}
+  .side h4{
+    font-size:13.5px;margin:0 0 10px;font-weight:600;
+    display:flex;align-items:center;gap:6px;
+  }
+  .side h4::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--brand);}
+  .hot{list-style:none;margin:0;padding:0;counter-reset:h;}
+  .hot li{
+    counter-increment:h;display:flex;gap:8px;padding:7px 0;
+    font-size:12.8px;color:#4b5462;line-height:1.5;cursor:pointer;
+  }
+  .hot li:hover{color:var(--brand);}
+  .hot li::before{
+    content:counter(h);
+    flex:0 0 auto;width:16px;height:16px;border-radius:4px;
+    background:#f0f2f6;color:#8b94a5;font-size:11px;
+    display:grid;place-items:center;margin-top:1px;
+  }
+  .hot li:nth-child(1)::before{background:#ffe9e9;color:#e33;}
+  .hot li:nth-child(2)::before{background:#fff2e3;color:#e07b14;}
+  .hot li:nth-child(3)::before{background:#e9f6ec;color:#2f9e57;}
+  .stats{display:flex;justify-content:space-between;text-align:center;}
+  .stats div{flex:1;}
+  .stats b{display:block;font-size:16px;color:#28303c;font-weight:600;}
+  .stats span{font-size:11.5px;color:var(--muted);}
+
+  footer{
+    max-width:1120px;margin:0 auto;padding:22px 20px 40px;
+    color:#98a1b0;font-size:12px;text-align:center;line-height:1.8;
+  }
+  footer a:hover{color:#5b6474;}
+
+  /* 小提示 */
+  #toast{
+    position:fixed;left:50%;bottom:36px;transform:translate(-50%,12px);
+    background:rgba(25,30,40,.92);color:#fff;font-size:13px;
+    padding:9px 16px;border-radius:8px;opacity:0;pointer-events:none;
+    transition:.22s;z-index:99;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0);}
+
+  /* ===== 蓝屏 ===== */
+  .bsod{
+    position:fixed;inset:0;display:none;
+    flex-direction:column;justify-content:center;
+    padding:clamp(28px,7vw,120px) clamp(24px,8vw,150px);
+    background:var(--blue);color:var(--ink);
+    font-family:"Segoe UI","Segoe UI Variable","Microsoft YaHei","PingFang SC","Helvetica Neue",Arial,sans-serif;
+    font-weight:300;overflow:hidden;user-select:none;touch-action:none;
+  }
+  body.locked{cursor:none;overflow:hidden;}
+  .face{
+    font-weight:200;font-size:clamp(72px,13vw,150px);line-height:.9;
+    letter-spacing:-.02em;margin-bottom:clamp(16px,3vh,34px);
+  }
+  .msg{
+    font-size:clamp(17px,2.1vw,30px);line-height:1.55;max-width:52em;
+    font-weight:300;letter-spacing:.01em;
+  }
+  .progress-wrap{margin-top:clamp(26px,5vh,54px);max-width:clamp(240px,34vw,420px);}
+  .pct{
+    font-size:clamp(17px,2.1vw,30px);font-weight:300;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;margin-bottom:10px;
+  }
+  .bar{position:relative;height:clamp(3px,.5vh,5px);width:100%;background:rgba(255,255,255,.28);overflow:hidden;}
+  .bar > i{
+    position:absolute;left:0;top:0;bottom:0;width:0%;background:#fff;
+    transition:width .16s linear;will-change:width;
+  }
+  .foot{
+    position:absolute;left:clamp(24px,8vw,150px);right:clamp(24px,8vw,150px);
+    bottom:clamp(22px,5vh,48px);display:flex;align-items:flex-end;
+    gap:clamp(14px,2vw,26px);font-size:clamp(12px,1.15vw,16px);line-height:1.5;
+  }
+  .qr{
+    flex:0 0 auto;width:clamp(58px,7vw,92px);height:clamp(58px,7vw,92px);
+    background:#fff;padding:clamp(4px,.45vw,6px);border-radius:2px;
+  }
+  .qr canvas{display:block;width:100%;height:100%;}
+  .info{max-width:60em;}
+  .info p{margin:0 0 4px;}
+  .info .stop{margin-top:8px;}
+
+  /* ===== 说明卡 ===== */
+  .card-view{
+    position:fixed;inset:0;display:none;place-items:center;
+    background:#191919;padding:24px;overflow:auto;
+  }
+  .card-view.on{display:grid;}
+  .card2{
+    width:min(560px,100%);background:#242424;border:1px solid #343434;
+    border-radius:14px;padding:clamp(22px,4vw,34px);color:#f2f2f2;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  .card2 h1{font-size:20px;font-weight:600;margin:0 0 12px;}
+  .card2 p{font-size:14.5px;line-height:1.7;color:#b9b9b9;margin:0 0 10px;}
+  .card2 ul{margin:6px 0 20px;padding-left:20px;color:#b9b9b9;font-size:14px;line-height:1.75;}
+  .card2 code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:#2f2f2f;padding:1px 5px;border-radius:4px;color:#e8e8e8;
+  }
+  .btns{display:flex;gap:10px;flex-wrap:wrap;}
+  .btns button{
+    font-size:14px;padding:10px 18px;border-radius:8px;border:1px solid #3d3d3d;
+    background:#2e2e2e;color:#eee;cursor:pointer;transition:.15s;
+  }
+  .btns button:hover{background:#3a3a3a;}
+  .btns button.primary{background:#0f6cbd;border-color:#0f6cbd;color:#fff;}
+  .btns button.primary:hover{background:#1a7fd4;}
+
+  @media (max-width:860px){
+    .cols{grid-template-columns:1fr;}
+    .search{display:none;}
+    .nav{display:none;}
+    .topbar-inner{gap:12px;}
+    .topbar .login{margin-left:auto;white-space:nowrap;}
+    .bait{flex-direction:column;}
+    .cover{width:100%;height:96px;}
+    .bait-side{flex-direction:row;align-items:center;gap:12px;width:100%;}
+    .download{flex:1;}
+    .bsod{justify-content:flex-start;padding-top:12vh;}
+    .bsod .foot{position:static;margin-top:auto;padding-top:24px;}
+    .qr{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 视图：论坛 ===== -->
+<div id="forum">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="logo"><i></i>星轨社区</div>
+      <nav class="nav">
+        <a href="#" class="on">首页</a>
+        <a href="#">论坛</a>
+        <a href="#">攻略</a>
+        <a href="#">资源库</a>
+        <a href="#">排行榜</a>
+      </nav>
+      <div class="search">
+        <span>⌕</span>
+        <input placeholder="搜索帖子 / 资源 / 玩家">
+      </div>
+      <button class="login">登录</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="crumb">首页 › <b>资源分享</b> › 整合包</div>
+
+    <div class="notice">
+      <span>公告</span>
+      深空纪元 1.21.4 已上线，社区服务器将于本周六 02:00 例行维护。
+    </div>
+
+    <!-- 诱饵：资源下载 -->
+    <div class="card bait">
+      <div class="cover">1.21</div>
+      <div class="bait-main">
+        <div class="tags">
+          <span class="tag pin">置顶</span>
+          <span class="tag res">资源</span>
+          <span class="tag">整合包</span>
+          <span class="tag">光追</span>
+        </div>
+        <h2>【整合包】深空纪元 1.21 光影生存整合包 v3.2（42 个模组 · 含一键安装）</h2>
+        <div class="meta">
+          作者 <b>夜航星</b> · 3 天前 · 4.2 GB · 12,847 次下载 · 1,206 收藏
+        </div>
+        <p class="desc">已同步至最新版本，支持光追与 DLSS，附赠一键安装脚本和冲突排查文档。下载前请确认游戏本体为 1.21.4。</p>
+      </div>
+      <div class="bait-side">
+        <button class="download" id="bait">立即下载</button>
+        <small>网盘直链 · 平均 3 分钟</small>
+      </div>
+    </div>
+
+    <div class="cols">
+      <section class="card">
+        <div class="panel-head">
+          <h3>最新讨论</h3>
+          <div class="tabs">
+            <span class="on">最新</span><span>热门</span><span>精华</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#6b8cff">灰</div>
+          <div class="t">
+            <div class="title"><span class="tag">攻略</span>新版本三阶熔炉的最优升法，实测 6 分 20 秒满级</div>
+            <div class="sub">灰羽 · 2 小时前 · 综合讨论</div>
+          </div>
+          <div class="stat"><b>128</b> 回复<br><b>3,412</b> 浏览</div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#f0a04b">白</div>
+          <div class="t">
+            <div class="title"><span class="tag">讨论</span>深海遗迹的 BOSS 是不是被暗改了？伤害高了一截</div>
+            <div class="sub">白鲟 · 5 小时前 · 综合讨论</div>
+          </div>
+          <div class="stat"><b>96</b> 回复<br><b>2,087</b> 浏览</div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#59b98a">木</div>
+          <div class="t">
+            <div class="title"><span class="tag res">资源</span>中世纪建筑素材包（含 210 个预制体 + 材质）</div>
+            <div class="sub">木木 · 昨天 21:40 · 资源分享</div>
+          </div>
+          <div class="stat"><b>342</b> 回复<br><b>8,930</b> 浏览</div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#9b8cf0">老</div>
+          <div class="t">
+            <div class="title"><span class="tag">求助</span>联机老是掉线，有人遇到过吗（附日志）</div>
+            <div class="sub">老猫 · 昨天 16:12 · 联机专区</div>
+          </div>
+          <div class="stat"><b>41</b> 回复<br><b>764</b> 浏览</div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#e2718f">空</div>
+          <div class="t">
+            <div class="title"><span class="tag">精华</span>从零开始的自动化流水线：图文详解（完结）</div>
+            <div class="sub">空山 · 2 天前 · 攻略区</div>
+          </div>
+          <div class="stat"><b>512</b> 回复<br><b>21,006</b> 浏览</div>
+        </div>
+
+        <div class="row">
+          <div class="ava" style="--c:#5fb3c9">阿</div>
+          <div class="t">
+            <div class="title"><span class="tag">闲聊</span>你们第一个通关的存档还在吗，我那个还能打开</div>
+            <div class="sub">阿七 · 3 天前 · 灌水区</div>
+          </div>
+          <div class="stat"><b>233</b> 回复<br><b>5,481</b> 浏览</div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="card">
+          <h4>本周热帖</h4>
+          <ol class="hot">
+            <li>版本 1.21 全成就路线整理</li>
+            <li>光影整合包 v3.2 更新说明</li>
+            <li>深渊层速刷：三套配装对比</li>
+            <li>社区服务器招人（长期）</li>
+            <li>建筑大赛投票通道已开启</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h4>社区数据</h4>
+          <div class="stats">
+            <div><b>128,904</b><span>成员</span></div>
+            <div><b>86,231</b><span>帖子</span></div>
+            <div><b>3,412</b><span>在线</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 星轨社区 · 非官方玩家社区 · <a href="#">服务条款</a> · <a href="#">隐私政策</a> · <a href="#">联系我们</a>
+  </footer>
+</div>
+
+<!-- ===== 视图：蓝屏 ===== -->
+<div class="bsod" id="bsod">
+  <div class="face">:(</div>
+
+  <div class="msg">你的电脑遇到问题，需要重新启动。我们只收集某些错误信息，然后为你重新启动。</div>
+
+  <div class="progress-wrap">
+    <div class="pct" id="pct">完成 0%</div>
+    <div class="bar"><i id="barFill"></i></div>
+  </div>
+
+  <div class="foot">
+    <div class="qr"><canvas id="qr" width="132" height="132"></canvas></div>
+    <div class="info">
+      <p>有关此问题的详细信息和可能的解决方法，请访问 https://www.windows.com/stopcode</p>
+      <p>如果致电支持人员，请向他们提供以下信息:</p>
+      <p class="stop">停止代码: CRITICAL_PROCESS_DIED</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 视图：说明卡 ===== -->
+<div class="card-view" id="cardView">
+  <div class="card2">
+    <h1>😅 这只是个玩笑页面</h1>
+    <p>你的电脑没有任何问题。页面没读写文件、没改系统设置、没联网做任何事。</p>
+    <p>前面那个“游戏论坛”也是同一个人做的假页面，目的只有一个：让你心甘情愿地点一下鼠标——因为浏览器规定，全屏和指针锁定必须由用户手势触发。</p>
+    <p>点“立即下载”或者右上角“登录”的瞬间，它做了四件事：</p>
+    <ul>
+      <li><code>requestFullscreen()</code> — 全屏</li>
+      <li><code>requestPointerLock()</code> — 锁定并隐藏指针</li>
+      <li>捕获阶段拦截 <code>click / mousedown / contextmenu / wheel</code></li>
+      <li>每点一下就往下载目录丢一个 <code>ERROR OF WINDOWS .log</code>：一整页随机乱码，中间夹 10 行 <code>YOUR WINDOWS WAS DIED!!!</code></li>
+    </ul>
+    <p>那个 .log 只是纯文本，全是乱码字符，没有任何可执行代码，删掉即可。</p>
+    <p>没有任何点击式出口，进度条走到 <strong>100%</strong> 才会自动解开。中途按 <code>Esc</code> 会退出全屏——这个键是浏览器保留的，网页拦不住——但页面会在几十毫秒内重新抢回全屏和指针锁定，连按两下也只会看到屏幕闪一下。</p>
+    <p>真正能脱身的只有两种：等到 100%，或者直接关掉标签页。</p>
+    <div class="btns">
+      <button class="primary" onclick="backToForum()">回到论坛</button>
+      <button onclick="location.reload()">刷新</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ========== 元素 ========== */
+const forum    = document.getElementById('forum');
+const bsod     = document.getElementById('bsod');
+const cardView = document.getElementById('cardView');
+const pctEl    = document.getElementById('pct');
+const fillEl   = document.getElementById('barFill');
+const bait     = document.getElementById('bait');
+const toastEl  = document.getElementById('toast');
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ========== 状态 ========== */
+let phase    = 'forum';   // forum | prank
+let stopped  = false;     // 说明卡已出现
+let armed    = false;     // 是否真的锁上过
+let finished = false;     // 是否已到 100%
+let gen      = 0;         // 时间轴代号，防止旧循环复活
+
+/* ========== 进度 ========== */
+function setPct(v){
+  if (stopped || phase !== 'prank') return;
+  pctEl.textContent = '完成 ' + v + '%';
+  fillEl.style.width = v + '%';
+}
+
+/* ========== 上锁：全屏 + 指针锁定 ========== */
+function arm(){
+  if (phase !== 'prank' || stopped || finished) return;
+
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen){
+    const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (p && p.catch) p.catch(() => {});
+  }
+
+  if (!document.pointerLockElement && document.body.requestPointerLock){
+    try {
+      const p = document.body.requestPointerLock();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+}
+
+/* ========== 陷阱入口：必须是真实点击 ========== */
+function enterPrank(){
+  if (phase === 'prank') return;
+
+  phase = 'prank';
+  stopped = false;
+  finished = false;
+  armed = false;
+  document.body.classList.add('locked');
+  document.title = 'Windows';
+
+  arm();                        // 在手势里立刻锁屏
+
+  forum.style.display = 'none';
+  cardView.classList.remove('on');
+  bsod.style.display = 'flex';
+  bsod.style.transition = 'none';
+  bsod.style.opacity = '1';
+  pctEl.textContent = '完成 0%';
+  fillEl.style.width = '0%';
+
+  run(++gen);
+}
+
+/* ========== 时间轴 ==========
+   0 → 89%  : 约 8 秒（越往后越慢）
+   89%      : 停 10 秒
+   89 → 99% : 0.7 秒跳一档
+   99%      : 停 20 秒
+   99 → 100%: 收尾，到 100% 才解锁
+*/
+async function run(my){
+  const alive = () => my === gen && !stopped;
+  const ramp = [1,2,3,4,6,8,10,12,15,18,21,25,29,33,37,41,45,49,52,56,59,62,
+                65,68,71,74,76,78,80,82,84,85,86,87,88,89];
+
+  for (let i = 0; i < ramp.length; i++){
+    if (!alive()) return;
+    setPct(ramp[i]);
+    const d = i < 6 ? 110 : i < 16 ? 180 : i < 24 ? 260 : 340;
+    await sleep(d);
+  }
+
+  await sleep(10000);           // 卡在 89%
+  if (!alive()) return;
+
+  for (let v = 90; v <= 99; v++){   // 跳到 99%
+    if (!alive()) return;
+    setPct(v);
+    await sleep(70);
+  }
+
+  await sleep(20000);           // 卡在 99%
+  if (!alive()) return;
+
+  setPct(100);
+  finish(my);
+}
+
+/* ========== 到 100% 才放人 ========== */
+async function finish(my){
+  const alive = () => my === gen && !stopped;
+  if (finished) return;
+  finished = true;
+
+  await sleep(1600);
+  if (!alive()) return;
+
+  if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+
+  bsod.style.transition = 'opacity .35s linear';
+  bsod.style.opacity = '0';       // 黑屏一拍，像重启
+
+  await sleep(900);
+
+  if (document.fullscreenElement && document.exitFullscreen){
+    const p = document.exitFullscreen();
+    if (p && p.catch) p.catch(() => {});
+  }
+
+  await sleep(220);
+  revealCard();
+}
+
+function revealCard(){
+  if (stopped) return;
+  stopped = true;
+  document.body.classList.remove('locked');
+  bsod.style.display = 'none';
+  cardView.classList.add('on');
+}
+
+/* ========== 回到论坛 ========== */
+function backToForum(){
+  gen++;                        // 作废旧时间轴
+  phase = 'forum';
+  stopped = true;
+  finished = false;
+  armed = false;
+
+  document.body.classList.remove('locked');
+  cardView.classList.remove('on');
+  bsod.style.display = 'none';
+  bsod.style.opacity = '1';
+  setPctRaw(0);
+  forum.style.display = 'block';
+  document.title = '星轨社区 · 深空纪元玩家论坛';
+  window.scrollTo(0, 0);
+}
+
+function setPctRaw(v){
+  pctEl.textContent = '完成 ' + v + '%';
+  fillEl.style.width = v + '%';
+}
+
+/* ========== 掉文件：ERROR OF WINDOWS .log ==========
+   纯文本：一整页随机乱码，中间夹 10 行大字，不含任何可执行代码。
+   每次下载的内容都不一样。
+*/
+const LOG_NAME  = 'ERROR OF WINDOWS .log';
+const SEED_LINE = '&jkhsooNhk$$£€^]++.!!bikajgzio*£\\!kajo!';
+const CRY_LINE  = 'YOUR WINDOWS WAS DIED!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
+const GARBAGE   = '&$£€¥^]++*\\!?@#%{}[]<>~|/;:.,=-_0123456789▓▒░█▌▐■□◆◇★☆※§¶';
+
+function junkLine(){
+  const n = 38 + Math.floor(Math.random() * 46);
+  let s = '';
+  for (let i = 0; i < n; i++) s += GARBAGE[Math.floor(Math.random() * GARBAGE.length)];
+  return s;
+}
+
+function buildLog(){
+  const out = [SEED_LINE];
+  for (let i = 0; i < 34; i++) out.push(junkLine());   // 上半页乱码
+  for (let i = 0; i < 10; i++) out.push(CRY_LINE);     // 中间 10 遍
+  for (let i = 0; i < 34; i++) out.push(junkLine());   // 下半页乱码
+  return out.join('\r\n');
+}
+
+let lastDrop = 0;
+
+function dropLog(force){
+  const now = Date.now();
+  if (!force && now - lastDrop < 1100) return;   // 蓝屏阶段别刷太狠
+  lastDrop = now;
+
+  try{
+    const blob = new Blob([buildLog()], { type: 'text/plain;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.id = 'dl';
+    a.href = url;
+    a.download = LOG_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+  }catch(err){}
+}
+
+/* 论坛里所有按钮 / 链接 / 标签，点一下先掉文件，再做自己的事 */
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('#dl')) return;
+  if (t.closest('button, a, .tabs span, .hot li')) dropLog(true);
+}, true);
+
+/* ========== 拦截所有交互（仅蓝屏阶段） ========== */
+const BLOCKED = ['click','mousedown','mouseup','dblclick','auxclick',
+                 'contextmenu','dragstart','selectstart','wheel','touchstart','touchmove'];
+
+function blocker(e){
+  if (phase !== 'prank' || stopped) return;
+  const mine = e.target && e.target.closest && e.target.closest('#dl');
+  if (mine) return;                       // 放行自己造的那个下载链接
+
+  if (e.type === 'click') dropLog();       // 每次点击都掉一个日志文件
+  if (e.cancelable) e.preventDefault();
+  e.stopPropagation();
+  arm();
+}
+
+BLOCKED.forEach(t => document.addEventListener(t, blocker, { capture: true, passive: false }));
+
+/* 任何按键都是“用户激活”，趁这一下把全屏和指针抢回来；
+   Esc 本身拦不住，但按完它会立刻重进 —— 表现就是“按了没反应”。 */
+document.addEventListener('keydown', e => {
+  if (phase !== 'prank' || stopped) return;
+  e.stopPropagation();
+  relock();
+}, true);
+
+/* ========== 掉了就抢回来 ========== */
+let relockTimers = [];
+function relock(){
+  if (phase !== 'prank' || stopped || finished) return;
+  // Esc 松开指针后浏览器会有短暂冷却，分几次重试
+  relockTimers.forEach(clearTimeout);
+  relockTimers = [60, 400, 900, 1600, 2600].map(t => setTimeout(arm, t));
+}
+
+/* ========== 状态监听：中途被松开就立刻重新上锁 ========== */
+document.addEventListener('pointerlockchange', () => {
+  if (phase !== 'prank' || stopped) return;
+  if (document.pointerLockElement){
+    armed = true;
+  } else if (!finished && armed){
+    relock();
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  if (phase !== 'prank' || stopped) return;
+  if (document.fullscreenElement){
+    armed = true;
+    if (!document.pointerLockElement) relock();
+  } else if (!finished && armed){
+    relock();
+  }
+});
+
+document.addEventListener('pointerlockerror', () => {});
+
+/* ========== 诱饵一：立即下载 ========== */
+bait.addEventListener('click', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  enterPrank();
+});
+
+/* ========== 诱饵二：顶栏“登录” ========== */
+document.querySelector('.login').addEventListener('click', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  enterPrank();
+});
+
+/* ========== 论坛里的其它链接给个假反馈 ========== */
+document.querySelectorAll('a[href="#"], .tabs span, .hot li').forEach(el => {
+  el.addEventListener('click', () => toast('请先登录后再操作'));
+});
+
+let toastTimer;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1600);
+}
+
+/* ========== 假二维码 ========== */
+(function drawQR(){
+  const c = document.getElementById('qr');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const N = 25, cell = c.width / N;
+
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle = '#0078D7';
+
+  let seed = 20261224;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const isFinder = (x,y) =>
+    (x < 8 && y < 8) || (x > N-9 && y < 8) || (x < 8 && y > N-9);
+
+  for (let y = 0; y < N; y++){
+    for (let x = 0; x < N; x++){
+      if (isFinder(x,y)) continue;
+      if (rnd() > 0.52) ctx.fillRect(x*cell, y*cell, cell, cell);
+    }
+  }
+
+  function finder(ox, oy){
+    ctx.fillStyle = '#0078D7';
+    ctx.fillRect(ox*cell, oy*cell, 7*cell, 7*cell);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect((ox+1)*cell, (oy+1)*cell, 5*cell, 5*cell);
+    ctx.fillStyle = '#0078D7';
+    ctx.fillRect((ox+2)*cell, (oy+2)*cell, 3*cell, 3*cell);
+  }
+  finder(0,0);
+  finder(N-7,0);
+  finder(0,N-7);
+})();
+</script>
+</body>
+</html>
