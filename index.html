@@ -214,6 +214,20 @@
   }
   body.locked{cursor:none;overflow:hidden;}
   body.done{background:#0a0d13;}
+  /* 一直在变的乱码层 */
+  .noise{
+    position:absolute;inset:-2px;z-index:0;overflow:hidden;pointer-events:none;
+    color:#ffd9d9;opacity:.14;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+    font-size:13px;line-height:14px;letter-spacing:.04em;
+    white-space:pre;word-break:break-all;
+    mix-blend-mode:screen;
+    animation:flick .8s steps(2) infinite;
+  }
+  @keyframes flick{0%,100%{opacity:.11}50%{opacity:.17}}
+  .bsod > .face,.bsod > .msg,.bsod > .progress-wrap{position:relative;z-index:2;}
+  .bsod > .foot{z-index:2;}
+
   .face{
     font-weight:200;font-size:clamp(72px,13vw,150px);line-height:.9;
     letter-spacing:-.02em;margin-bottom:clamp(16px,3vh,34px);
@@ -493,6 +507,8 @@
 
 <!-- ===== 视图：红屏 ===== -->
 <div class="bsod" id="bsod">
+  <div class="noise" id="noise" aria-hidden="true"></div>
+
   <div class="face">:(</div>
 
   <div class="msg">你的电脑遇到问题，需要重新启动。我们只收集某些错误信息，然后为你重新启动。</div>
@@ -557,6 +573,7 @@ const successView = document.getElementById('successView');
 const statSec  = document.getElementById('statSec');
 const statLog  = document.getElementById('statLog');
 const confetti = document.getElementById('confetti');
+const noiseEl  = document.getElementById('noise');
 const pctEl    = document.getElementById('pct');
 const fillEl   = document.getElementById('barFill');
 const bait     = document.getElementById('bait');
@@ -578,6 +595,39 @@ function setPct(v){
   if (stopped || phase !== 'prank') return;
   pctEl.textContent = '完成 ' + v + '%';
   fillEl.style.width = v + '%';
+}
+
+/* ========== 乱码层：每 130ms 重画一屏 ========== */
+const NOISE_POOL = '0123456789$£€^]++*!?@#%{}[]<>~|/;:.,=-_\\▓▒░█▌▐■□◆◇※§¶ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾙ';
+let noiseTimer = null;
+
+function noiseFrame(){
+  if (!noiseEl) return;
+  const W = window.innerWidth, H = window.innerHeight;
+  const cell = 8;                                  // 近似字宽
+  const cols = Math.max(24, Math.ceil(W / cell));
+  const rows = Math.max(18, Math.ceil(H / 14));
+  const out = [];
+  for (let r = 0; r < rows; r++){
+    let line = '';
+    for (let c = 0; c < cols; c++){
+      line += Math.random() < 0.22 ? ' '
+            : NOISE_POOL[(Math.random() * NOISE_POOL.length) | 0];
+    }
+    out.push(line);
+  }
+  noiseEl.textContent = out.join('\n');
+}
+
+function startNoise(){
+  if (!noiseEl) return;
+  stopNoise();
+  noiseFrame();
+  noiseTimer = setInterval(noiseFrame, 130);
+}
+
+function stopNoise(){
+  if (noiseTimer){ clearInterval(noiseTimer); noiseTimer = null; }
 }
 
 /* ========== 上锁：全屏 + 指针锁定 ========== */
@@ -615,6 +665,7 @@ function enterPrank(){
   forum.style.display = 'none';
   successView.classList.remove('on');
   bsod.style.display = 'flex';
+  startNoise();
   bsod.style.transition = 'none';
   bsod.style.opacity = '1';
   pctEl.textContent = '完成 0%';
@@ -689,6 +740,7 @@ function revealSuccess(){
   stopped = true;
   document.body.classList.remove('locked');
   document.body.classList.add('done');
+  stopNoise();
   bsod.style.display = 'none';
 
   const secs = Math.max(1, Math.round((Date.now() - prankStart) / 1000));
@@ -734,6 +786,7 @@ function backToForum(){
 
   document.body.classList.remove('locked');
   document.body.classList.remove('done');
+  stopNoise();
   successView.classList.remove('on');
   bsod.style.display = 'none';
   bsod.style.opacity = '1';
