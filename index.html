@@ -632,7 +632,7 @@ function stopNoise(){
 
 /* ========== 音效：雪花噪声 + 刺耳警报（全部实时合成，无外链） ========== */
 const AC_CTOR = window.AudioContext || window.webkitAudioContext;
-let ac = null, master = null, alarmTimer = null, audioOn = false;
+let ac = null, master = null, audioOn = false;
 
 function distCurve(){
   const n = 1024, c = new Float32Array(n), k = 12;
@@ -693,52 +693,47 @@ function buildStatic(){
   hum.start();
 }
 
-/* 一轮警报：两音交替的防空警报 + 高频尖啸 */
-function sirenBurst(){
-  if (!ac || !audioOn) return;
-  const t0 = ac.currentTime + 0.03;
-  const curve = distCurve();
+/* 警报：一声不断的长音，像中了病毒那样一直叫到结束 */
+let sirenGain = null, sirenOn = false;
 
-  /* 1) 两音交替（刺耳方波） */
-  const o = ac.createOscillator();  o.type = 'square';
-  const ws = ac.createWaveShaper(); ws.curve = curve; ws.oversample = '2x';
+function buildSiren(){
+  if (sirenOn || !ac) return;
+  sirenOn = true;
+
+  const ws = ac.createWaveShaper(); ws.curve = distCurve(); ws.oversample = '2x';
   const bp = ac.createBiquadFilter(); bp.type = 'bandpass';
-  bp.frequency.value = 1500; bp.Q.value = 0.9;
-  const g = ac.createGain(); g.gain.value = 0;
+  bp.frequency.value = 1300; bp.Q.value = 0.7;
 
-  o.connect(ws); ws.connect(bp); bp.connect(g); g.connect(master);
+  sirenGain = ac.createGain();
+  sirenGain.gain.value = 0.26;
 
-  const step = 0.075;
-  for (let k = 0; k < 8; k++){
-    o.frequency.setValueAtTime(k % 2 ? 1210 : 890, t0 + k * step);
-  }
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.linearRampToValueAtTime(0.24, t0 + 0.02);
-  g.gain.setValueAtTime(0.24, t0 + 0.58);
-  g.gain.linearRampToValueAtTime(0.0001, t0 + 0.63);
-  o.start(t0); o.stop(t0 + 0.65);
+  ws.connect(bp); bp.connect(sirenGain); sirenGain.connect(master);
 
-  /* 2) 高频尖啸：锯齿扫频 + 快速颤音 */
-  const s = ac.createOscillator();  s.type = 'sawtooth';
-  const sw = ac.createWaveShaper(); sw.curve = curve;
-  const sg = ac.createGain(); sg.gain.value = 0;
+  const t = ac.currentTime;
 
-  s.frequency.setValueAtTime(2500, t0 + 0.72);
-  s.frequency.exponentialRampToValueAtTime(3600, t0 + 0.86);
-  s.frequency.exponentialRampToValueAtTime(2300, t0 + 1.02);
+  /* 主音：方波，30 秒里缓慢爬高，紧迫感一直往上顶 */
+  const o1 = ac.createOscillator(); o1.type = 'square';
+  o1.frequency.setValueAtTime(880, t);
+  o1.frequency.linearRampToValueAtTime(1120, t + 30);
+  const o1g = ac.createGain(); o1g.gain.value = 0.30;
+  o1.connect(o1g); o1g.connect(ws); o1.start();
 
-  const trem = ac.createOscillator(); trem.type = 'square'; trem.frequency.value = 26;
-  const tremAmt = ac.createGain();    tremAmt.gain.value = 0.045;
+  /* 副音：锯齿，高五度左右，和主音打架产生刺耳拍频 */
+  const o2 = ac.createOscillator(); o2.type = 'sawtooth';
+  o2.frequency.setValueAtTime(1250, t);
+  o2.frequency.linearRampToValueAtTime(1560, t + 30);
+  const o2g = ac.createGain(); o2g.gain.value = 0.16;
+  o2.connect(o2g); o2g.connect(ws); o2.start();
 
-  s.connect(sw); sw.connect(sg); sg.connect(master);
-  trem.connect(tremAmt); tremAmt.connect(sg.gain);
+  /* 4.2Hz 颤音：长音一直在抖，不是死板的正弦嗡鸣 */
+  const vib = ac.createOscillator(); vib.type = 'sine'; vib.frequency.value = 4.2;
+  const vibAmt = ac.createGain(); vibAmt.gain.value = 42;
+  vib.connect(vibAmt); vibAmt.connect(o1.frequency); vibAmt.connect(o2.frequency); vib.start();
 
-  sg.gain.setValueAtTime(0.0001, t0 + 0.72);
-  sg.gain.linearRampToValueAtTime(0.12, t0 + 0.76);
-  sg.gain.linearRampToValueAtTime(0.0001, t0 + 1.05);
-
-  s.start(t0 + 0.72); s.stop(t0 + 1.06);
-  trem.start(t0 + 0.72); trem.stop(t0 + 1.06);
+  /* 顶层尖啸：3.1kHz 锯齿，像硬盘在尖叫 */
+  const hi = ac.createOscillator(); hi.type = 'sawtooth'; hi.frequency.value = 3150;
+  const hiG = ac.createGain(); hiG.gain.value = 0.03;
+  hi.connect(hiG); hiG.connect(sirenGain); hi.start();
 }
 
 function startAudio(){
@@ -749,14 +744,12 @@ function startAudio(){
   master.gain.cancelScheduledValues(ac.currentTime);
   master.gain.setValueAtTime(0.0001, ac.currentTime);
   master.gain.linearRampToValueAtTime(0.60, ac.currentTime + 0.5);   // 淡入，像屏幕亮起
-  sirenBurst();
-  alarmTimer = setInterval(sirenBurst, 1600);
+  buildSiren();
 }
 
 function stopAudio(){
   if (!audioOn || !ac) return;
   audioOn = false;
-  if (alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; }
   master.gain.cancelScheduledValues(ac.currentTime);
   master.gain.setValueAtTime(master.gain.value, ac.currentTime);
   master.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.5);
