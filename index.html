@@ -216,12 +216,9 @@
   body.done{background:#0a0d13;}
   /* 一直在变的乱码层 */
   .noise{
-    position:absolute;inset:-2px;z-index:0;overflow:hidden;pointer-events:none;
-    color:#ffd9d9;opacity:.14;
-    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
-    font-size:13px;line-height:14px;letter-spacing:.04em;
-    white-space:pre;word-break:break-all;
-    mix-blend-mode:screen;
+    position:absolute;inset:0;z-index:0;pointer-events:none;
+    width:100%;height:100%;display:block;
+    opacity:.14;
     animation:flick .8s steps(2) infinite;
   }
   @keyframes flick{0%,100%{opacity:.11}50%{opacity:.17}}
@@ -507,7 +504,7 @@
 
 <!-- ===== 视图：红屏 ===== -->
 <div class="bsod" id="bsod">
-  <div class="noise" id="noise" aria-hidden="true"></div>
+  <canvas class="noise" id="noise" aria-hidden="true"></canvas>
 
   <div class="face">:(</div>
 
@@ -574,6 +571,7 @@ const statSec  = document.getElementById('statSec');
 const statLog  = document.getElementById('statLog');
 const confetti = document.getElementById('confetti');
 const noiseEl  = document.getElementById('noise');
+const noiseCtx = noiseEl && noiseEl.getContext ? noiseEl.getContext('2d', { alpha: true }) : null;
 const pctEl    = document.getElementById('pct');
 const fillEl   = document.getElementById('barFill');
 const bait     = document.getElementById('bait');
@@ -600,30 +598,42 @@ function setPct(v){
 /* ========== 乱码层：每 130ms 重画一屏 ========== */
 const NOISE_POOL = '0123456789$£€^]++*!?@#%{}[]<>~|/;:.,=-_\\▓▒░█▌▐■□◆◇※§¶ﾊﾐﾋｰｳｼﾅﾓﾆｻﾜﾂｵﾘｱﾎﾃﾏｹﾒｴｶｷﾑﾕﾗｾﾈｽﾀﾇﾙ';
 let noiseTimer = null;
+const LITE = /(^|[?&])lite=1/.test(location.search);   // ?lite=1 关掉音效和乱码层，用于排查卡死
 
 function noiseFrame(){
-  if (!noiseEl) return;
-  const W = window.innerWidth, H = window.innerHeight;
-  const cell = 8;                                  // 近似字宽
-  const cols = Math.max(24, Math.ceil(W / cell));
-  const rows = Math.max(18, Math.ceil(H / 14));
-  const out = [];
-  for (let r = 0; r < rows; r++){
-    let line = '';
-    for (let c = 0; c < cols; c++){
-      line += Math.random() < 0.22 ? ' '
-            : NOISE_POOL[(Math.random() * NOISE_POOL.length) | 0];
+  if (!noiseCtx || document.hidden) return;
+  try{
+    drawNoise();
+  }catch(e){}
+}
+
+function drawNoise(){
+  const el = noiseEl;
+  const W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H) return;
+  if (el.width !== W || el.height !== H){ el.width = W; el.height = H; }
+
+  const ctx = noiseCtx;
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#ffd9d9';
+
+  const cw = 9, lh = 14;
+  for (let y = 0; y < H; y += lh){
+    for (let x = 0; x < W; x += cw){
+      if (Math.random() < 0.62) continue;                 // 六成留空，像信号噪点
+      ctx.fillText(NOISE_POOL[(Math.random() * NOISE_POOL.length) | 0], x, y);
     }
-    out.push(line);
   }
-  noiseEl.textContent = out.join('\n');
 }
 
 function startNoise(){
-  if (!noiseEl) return;
+  if (!noiseEl || LITE) return;
   stopNoise();
   noiseFrame();
-  noiseTimer = setInterval(noiseFrame, 130);
+  const small = Math.min(window.innerWidth, window.innerHeight) < 720;
+  noiseTimer = setInterval(noiseFrame, small ? 240 : 170);   // 手机降帧，避免主线程被拖死
 }
 
 function stopNoise(){
@@ -737,7 +747,7 @@ function buildSiren(){
 }
 
 function startAudio(){
-  if (audioOn) return;
+  if (audioOn || LITE) return;
   if (!initAudio()) return;
   if (ac.state === 'suspended') ac.resume().catch(function(){});
   audioOn = true;
@@ -965,7 +975,7 @@ let lastDrop = 0;
 
 /* 假安装包：纯随机字节，没有任何可执行结构，双击只会提示“不是有效的应用程序” */
 function buildExe(){
-  const n = 96 * 1024;
+  const n = 48 * 1024;
   const buf = new Uint8Array(n);
   for (let i = 0; i < n; i++) buf[i] = (Math.random() * 256) | 0;
   return buf;
