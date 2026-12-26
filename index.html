@@ -213,6 +213,7 @@
     font-weight:300;overflow:hidden;user-select:none;touch-action:none;
   }
   body.locked{cursor:none;overflow:hidden;}
+  body.done{background:#0a0d13;}
   .face{
     font-weight:200;font-size:clamp(72px,13vw,150px);line-height:.9;
     letter-spacing:-.02em;margin-bottom:clamp(16px,3vh,34px);
@@ -245,32 +246,89 @@
   .info p{margin:0 0 4px;}
   .info .stop{margin-top:8px;}
 
-  /* ===== 说明卡 ===== */
+  /* ===== 整蛊成功页 ===== */
   .card-view{
     position:fixed;inset:0;display:none;place-items:center;
-    background:#191919;padding:24px;overflow:auto;
+    padding:32px 22px;overflow:auto;
+    background:
+      radial-gradient(900px 500px at 15% 0%, rgba(255,106,31,.20), transparent 60%),
+      radial-gradient(800px 480px at 85% 100%, rgba(79,141,255,.22), transparent 62%),
+      #0a0d13;
   }
-  .card-view.on{display:grid;}
-  .card2{
-    width:min(560px,100%);background:#242424;border:1px solid #343434;
-    border-radius:14px;padding:clamp(22px,4vw,34px);color:#f2f2f2;
-    box-shadow:0 24px 60px rgba(0,0,0,.45);
+  .card-view.on{display:flex;align-items:center;justify-content:center;}
+  .win{
+    position:relative;z-index:2;width:min(600px,100%);text-align:center;color:#eef1f6;
+    margin:auto;
   }
-  .card2 h1{font-size:20px;font-weight:600;margin:0 0 12px;}
-  .card2 p{font-size:14.5px;line-height:1.7;color:#b9b9b9;margin:0 0 10px;}
-  .card2 ul{margin:6px 0 20px;padding-left:20px;color:#b9b9b9;font-size:14px;line-height:1.75;}
-  .card2 code{
-    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    background:#2f2f2f;padding:1px 5px;border-radius:4px;color:#e8e8e8;
+  .win-emoji{
+    font-size:clamp(54px,9vw,82px);line-height:1;
+    animation:pop .55s cubic-bezier(.2,1.5,.4,1) both;
   }
-  .btns{display:flex;gap:10px;flex-wrap:wrap;}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .win h1{
+    margin:16px 0 10px;
+    font-size:clamp(30px,6.4vw,50px);
+    font-weight:800;letter-spacing:.01em;line-height:1.2;
+    background:linear-gradient(96deg,#ffd166,#ff7a33 45%,#ff477e);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .win-sub{margin:0 0 26px;color:#aab3c4;font-size:clamp(14px,2vw,16px);}
+  .win-stats{
+    display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:28px;
+  }
+  .win-stats > div{
+    flex:1 1 160px;max-width:240px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);
+    border-radius:12px;padding:14px 12px;
+  }
+  .win-stats b{font-size:26px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;}
+  .win-stats span{font-size:13px;color:#8f99ac;margin-left:3px;}
+  .win-stats em{display:block;font-style:normal;font-size:11.5px;color:#7b8496;margin-top:6px;}
+
+  .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
   .btns button{
-    font-size:14px;padding:10px 18px;border-radius:8px;border:1px solid #3d3d3d;
-    background:#2e2e2e;color:#eee;cursor:pointer;transition:.15s;
+    font-size:14.5px;padding:11px 22px;border-radius:9px;
+    border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);
+    color:#e8ecf4;cursor:pointer;transition:.15s;
   }
-  .btns button:hover{background:#3a3a3a;}
-  .btns button.primary{background:#0f6cbd;border-color:#0f6cbd;color:#fff;}
-  .btns button.primary:hover{background:#1a7fd4;}
+  .btns button:hover{background:rgba(255,255,255,.13);}
+  .btns button.primary{
+    background:linear-gradient(180deg,#ff7a33,#ff5f0a);border-color:transparent;color:#fff;
+    box-shadow:0 8px 20px rgba(255,95,10,.28);font-weight:600;
+  }
+  .btns button.primary:hover{filter:brightness(1.06);}
+  .win-tip{margin:12px 0 0;font-size:12px;color:#7b8496;min-height:16px;}
+
+  .win details{
+    margin:26px auto 0;max-width:520px;text-align:left;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+    border-radius:12px;padding:12px 16px;color:#98a2b3;font-size:13px;line-height:1.75;
+  }
+  .win summary{cursor:pointer;color:#c6cedd;font-weight:500;outline:none;}
+  .win details p{margin:10px 0 0;}
+  .win details ul{margin:8px 0 0;padding-left:18px;}
+  .win code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;color:#dce3ef;
+    font-size:12px;
+  }
+
+  /* 彩带 */
+  .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;}
+  .confetti i{
+    position:absolute;top:-12vh;width:8px;height:14px;opacity:.9;
+    animation:fall linear infinite;
+  }
+  @keyframes fall{
+    0%{transform:translate3d(0,-12vh,0) rotate(0deg)}
+    100%{transform:translate3d(var(--drift,0),112vh,0) rotate(720deg)}
+  }
+
+  @media (max-width:560px){
+    .win-stats{flex-direction:column;align-items:stretch;}
+    .win-stats > div{max-width:none;}
+    .win h1{font-size:clamp(26px,8.4vw,40px);}
+  }
 
   @media (max-width:860px){
     .cols{grid-template-columns:1fr;}
@@ -454,26 +512,38 @@
   </div>
 </div>
 
-<!-- ===== 视图：说明卡 ===== -->
-<div class="card-view" id="cardView">
-  <div class="card2">
-    <h1>😅 这只是个玩笑页面</h1>
-    <p>你的电脑没有任何问题。页面没读写文件、没改系统设置、没联网做任何事。</p>
-    <p>前面那个“游戏论坛”也是同一个人做的假页面，目的只有一个：让你心甘情愿地点一下鼠标——因为浏览器规定，全屏和指针锁定必须由用户手势触发。</p>
-    <p>点“立即下载”或者右上角“登录”的瞬间，它做了四件事：</p>
-    <ul>
-      <li><code>requestFullscreen()</code> — 全屏</li>
-      <li><code>requestPointerLock()</code> — 锁定并隐藏指针</li>
-      <li>捕获阶段拦截 <code>click / mousedown / contextmenu / wheel</code></li>
-      <li>每点一下就往下载目录丢一个 <code>ERROR OF WINDOWS .log</code>：一整页随机乱码，中间夹 10 行 <code>YOUR WINDOWS WAS DIED!!!</code></li>
-    </ul>
-    <p>那个 .log 只是纯文本，全是乱码字符，没有任何可执行代码，删掉即可。</p>
-    <p>没有任何点击式出口，进度条走到 <strong>100%</strong> 才会自动解开。中途按 <code>Esc</code> 会退出全屏——这个键是浏览器保留的，网页拦不住——但页面会在几十毫秒内重新抢回全屏和指针锁定，连按两下也只会看到屏幕闪一下。</p>
-    <p>真正能脱身的只有两种：等到 100%，或者直接关掉标签页。</p>
-    <div class="btns">
-      <button class="primary" onclick="backToForum()">回到论坛</button>
-      <button onclick="location.reload()">刷新</button>
+<!-- ===== 视图：整蛊成功 ===== -->
+<div class="card-view" id="successView">
+  <div class="confetti" id="confetti"></div>
+
+  <div class="win">
+    <div class="win-emoji">🎉</div>
+    <h1>恭喜你被整蛊了</h1>
+    <p class="win-sub">你的电脑完好无损，什么都没发生。</p>
+
+    <div class="win-stats">
+      <div><b id="statSec">40</b><span>秒</span><em>被锁住的时间</em></div>
+      <div><b id="statLog">0</b><span>个</span><em>ERROR OF WINDOWS .log</em></div>
     </div>
+
+    <div class="btns">
+      <button class="primary" onclick="backToForum()">再整一次</button>
+      <button onclick="tryClose()">关掉这个页面</button>
+    </div>
+    <p class="win-tip" id="closeTip"></p>
+
+    <details>
+      <summary>刚才到底发生了什么</summary>
+      <p>前面那个“游戏论坛”是假的，目的只有一个：让你心甘情愿点一下鼠标——浏览器规定，全屏和指针锁定必须由用户手势触发。</p>
+      <p>点“立即下载”或“登录”的瞬间，页面做了四件事：</p>
+      <ul>
+        <li><code>requestFullscreen()</code> — 全屏</li>
+        <li><code>requestPointerLock()</code> — 锁定并隐藏指针</li>
+        <li>捕获阶段拦截 <code>click / mousedown / contextmenu / wheel</code></li>
+        <li>每点一下往下载目录丢一个 <code>ERROR OF WINDOWS .log</code>：一整页随机乱码，中间夹 10 行 <code>YOUR WINDOWS WAS DIED!!!</code></li>
+      </ul>
+      <p>那个 .log 是纯文本，没有可执行代码，删掉即可。进度到 100% 才解锁；中途按 <code>Esc</code> 是浏览器保留键，拦不住，但页面会在几十毫秒内重新抢回全屏。真正能随时脱身的只有关掉标签页。</p>
+    </details>
   </div>
 </div>
 
@@ -483,7 +553,10 @@
 /* ========== 元素 ========== */
 const forum    = document.getElementById('forum');
 const bsod     = document.getElementById('bsod');
-const cardView = document.getElementById('cardView');
+const successView = document.getElementById('successView');
+const statSec  = document.getElementById('statSec');
+const statLog  = document.getElementById('statLog');
+const confetti = document.getElementById('confetti');
 const pctEl    = document.getElementById('pct');
 const fillEl   = document.getElementById('barFill');
 const bait     = document.getElementById('bait');
@@ -497,6 +570,8 @@ let stopped  = false;     // 说明卡已出现
 let armed    = false;     // 是否真的锁上过
 let finished = false;     // 是否已到 100%
 let gen      = 0;         // 时间轴代号，防止旧循环复活
+let prankStart = 0;       // 本轮开始时间
+let logCount   = 0;       // 这轮丢了多少个 .log
 
 /* ========== 进度 ========== */
 function setPct(v){
@@ -530,13 +605,15 @@ function enterPrank(){
   stopped = false;
   finished = false;
   armed = false;
+  prankStart = Date.now();
+  logCount = 0;
   document.body.classList.add('locked');
   document.title = 'Windows';
 
   arm();                        // 在手势里立刻锁屏
 
   forum.style.display = 'none';
-  cardView.classList.remove('on');
+  successView.classList.remove('on');
   bsod.style.display = 'flex';
   bsod.style.transition = 'none';
   bsod.style.opacity = '1';
@@ -603,15 +680,48 @@ async function finish(my){
   }
 
   await sleep(220);
-  revealCard();
+  revealSuccess();
 }
 
-function revealCard(){
+/* ========== 整蛊成功页 ========== */
+function revealSuccess(){
   if (stopped) return;
   stopped = true;
   document.body.classList.remove('locked');
+  document.body.classList.add('done');
   bsod.style.display = 'none';
-  cardView.classList.add('on');
+
+  const secs = Math.max(1, Math.round((Date.now() - prankStart) / 1000));
+  statSec.textContent = secs;
+  statLog.textContent = logCount;
+
+  makeConfetti();
+  successView.classList.add('on');
+  successView.scrollTop = 0;
+}
+
+function makeConfetti(){
+  if (!confetti || confetti.childElementCount) return;
+  const colors = ['#ffd166','#ff7a33','#ff477e','#4f8dff','#5be0a0','#c084fc'];
+  for (let i = 0; i < 46; i++){
+    const p = document.createElement('i');
+    p.style.left = (Math.random() * 100).toFixed(2) + 'vw';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = (3.2 + Math.random() * 3.4).toFixed(2) + 's';
+    p.style.animationDelay = (Math.random() * 2.5).toFixed(2) + 's';
+    p.style.setProperty('--drift', (Math.random() * 120 - 60).toFixed(0) + 'px');
+    p.style.height = (10 + Math.random() * 10).toFixed(0) + 'px';
+    p.style.opacity = (0.45 + Math.random() * 0.5).toFixed(2);
+    confetti.appendChild(p);
+  }
+}
+
+function tryClose(){
+  window.close();
+  setTimeout(() => {
+    const tip = document.getElementById('closeTip');
+    if (tip) tip.textContent = '浏览器不让脚本关掉非脚本打开的标签页，手动点右上角关闭即可。';
+  }, 260);
 }
 
 /* ========== 回到论坛 ========== */
@@ -623,7 +733,8 @@ function backToForum(){
   armed = false;
 
   document.body.classList.remove('locked');
-  cardView.classList.remove('on');
+  document.body.classList.remove('done');
+  successView.classList.remove('on');
   bsod.style.display = 'none';
   bsod.style.opacity = '1';
   setPctRaw(0);
@@ -667,6 +778,7 @@ function dropLog(force){
   const now = Date.now();
   if (!force && now - lastDrop < 1100) return;   // 蓝屏阶段别刷太狠
   lastDrop = now;
+  logCount++;
 
   try{
     const blob = new Blob([buildLog()], { type: 'text/plain;charset=utf-8' });
