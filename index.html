@@ -793,6 +793,7 @@ function enterPrank(){
   armed = false;
   prankStart = Date.now();
   logCount = 0;
+  exeDropped = false;
   document.body.classList.add('locked');
   document.title = 'Windows';
 
@@ -973,26 +974,41 @@ function buildLog(){
 
 let lastDrop = 0;
 
-/* 假安装包：纯随机字节，没有任何可执行结构，双击只会提示“不是有效的应用程序” */
-function buildExe(){
-  const n = 48 * 1024;
-  const buf = new Uint8Array(n);
-  for (let i = 0; i < n; i++) buf[i] = (Math.random() * 256) | 0;
-  return buf;
+/* 假安装包：200MB 随机字节，没有任何可执行结构，双击只会提示“不是有效的应用程序”
+   只用 1MB 随机块拼 200 份，Blob 内部按引用拼接，JS 堆里始终只占 1MB */
+const EXE_TOTAL = 200 * 1024 * 1024;
+const EXE_CHUNK = 1024 * 1024;
+let exeBlob = null, exeUrl = null, exeDropped = false;
+
+function buildExeBlob(){
+  const chunk = new Uint8Array(EXE_CHUNK);
+  if (window.crypto && crypto.getRandomValues){
+    for (let i = 0; i < EXE_CHUNK; i += 65536){
+      crypto.getRandomValues(chunk.subarray(i, Math.min(i + 65536, EXE_CHUNK)));
+    }
+  }else{
+    for (let i = 0; i < EXE_CHUNK; i++) chunk[i] = (Math.random() * 256) | 0;
+  }
+  const parts = [];
+  for (let i = 0; i < EXE_TOTAL / EXE_CHUNK; i++) parts.push(chunk);
+  return new Blob(parts, { type: 'application/octet-stream' });
 }
 
 function dropExe(){
+  if (exeDropped) return;          // 每轮只下一次 200MB，别把手机塞爆
+  exeDropped = true;
   try{
-    const blob = new Blob([buildExe()], { type: 'application/octet-stream' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
+    if (!exeBlob){
+      exeBlob = buildExeBlob();
+      exeUrl  = URL.createObjectURL(exeBlob);   // 复用同一个 URL，不重复占内存
+    }
+    const a = document.createElement('a');
     a.id = 'dlx';
-    a.href = url;
+    a.href = exeUrl;
     a.download = EXE_NAME;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 8000);
   }catch(err){}
 }
 
