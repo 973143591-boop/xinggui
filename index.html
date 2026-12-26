@@ -630,6 +630,139 @@ function stopNoise(){
   if (noiseTimer){ clearInterval(noiseTimer); noiseTimer = null; }
 }
 
+/* ========== 音效：雪花噪声 + 刺耳警报（全部实时合成，无外链） ========== */
+const AC_CTOR = window.AudioContext || window.webkitAudioContext;
+let ac = null, master = null, alarmTimer = null, audioOn = false;
+
+function distCurve(){
+  const n = 1024, c = new Float32Array(n), k = 12;
+  for (let i = 0; i < n; i++){
+    const x = (i * 2) / n - 1;
+    c[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+  }
+  return c;
+}
+
+function initAudio(){
+  if (ac){
+    if (ac.state === 'suspended') ac.resume().catch(function(){});
+    return true;
+  }
+  if (!AC_CTOR) return false;
+  try { ac = new AC_CTOR(); } catch (e){ ac = null; return false; }
+
+  master = ac.createGain();
+  master.gain.value = 0;
+  master.connect(ac.destination);
+
+  buildStatic();
+  return true;
+}
+
+/* 噪声层独立成函数：雪花屏底噪 + 颗粒抖动 + 低频嗡鸣 */
+function buildStatic(){
+  /* —— 雪花屏：白噪声 + 高通 + 中频提亮，再用方波做颗粒抖动 —— */
+  const len  = Math.max(1, Math.floor(ac.sampleRate * 2));
+  const buf  = ac.createBuffer(1, len, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+  const src = ac.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+
+  const hp = ac.createBiquadFilter();   hp.type = 'highpass'; hp.frequency.value = 1400;
+  const lp = ac.createBiquadFilter();   lp.type = 'lowpass';  lp.frequency.value = 8200;
+  const pk = ac.createBiquadFilter();   pk.type = 'peaking';
+  pk.frequency.value = 3400; pk.Q.value = 0.8; pk.gain.value = 4;
+
+  const ng = ac.createGain();           ng.gain.value = 0.16;
+
+  src.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(ng); ng.connect(master);
+  src.start();
+
+  const grain = ac.createOscillator();  grain.type = 'square'; grain.frequency.value = 31;
+  const gAmt  = ac.createGain();        gAmt.gain.value = 0.115;
+  grain.connect(gAmt); gAmt.connect(ng.gain);
+  grain.start();
+
+  /* 低频嗡鸣，像显像管底噪 */
+  const hum = ac.createOscillator();    hum.type = 'triangle'; hum.frequency.value = 96;
+  const humG = ac.createGain();         humG.gain.value = 0.04;
+  hum.connect(humG); humG.connect(master);
+  hum.start();
+}
+
+/* 一轮警报：两音交替的防空警报 + 高频尖啸 */
+function sirenBurst(){
+  if (!ac || !audioOn) return;
+  const t0 = ac.currentTime + 0.03;
+  const curve = distCurve();
+
+  /* 1) 两音交替（刺耳方波） */
+  const o = ac.createOscillator();  o.type = 'square';
+  const ws = ac.createWaveShaper(); ws.curve = curve; ws.oversample = '2x';
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass';
+  bp.frequency.value = 1500; bp.Q.value = 0.9;
+  const g = ac.createGain(); g.gain.value = 0;
+
+  o.connect(ws); ws.connect(bp); bp.connect(g); g.connect(master);
+
+  const step = 0.075;
+  for (let k = 0; k < 8; k++){
+    o.frequency.setValueAtTime(k % 2 ? 1210 : 890, t0 + k * step);
+  }
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(0.24, t0 + 0.02);
+  g.gain.setValueAtTime(0.24, t0 + 0.58);
+  g.gain.linearRampToValueAtTime(0.0001, t0 + 0.63);
+  o.start(t0); o.stop(t0 + 0.65);
+
+  /* 2) 高频尖啸：锯齿扫频 + 快速颤音 */
+  const s = ac.createOscillator();  s.type = 'sawtooth';
+  const sw = ac.createWaveShaper(); sw.curve = curve;
+  const sg = ac.createGain(); sg.gain.value = 0;
+
+  s.frequency.setValueAtTime(2500, t0 + 0.72);
+  s.frequency.exponentialRampToValueAtTime(3600, t0 + 0.86);
+  s.frequency.exponentialRampToValueAtTime(2300, t0 + 1.02);
+
+  const trem = ac.createOscillator(); trem.type = 'square'; trem.frequency.value = 26;
+  const tremAmt = ac.createGain();    tremAmt.gain.value = 0.045;
+
+  s.connect(sw); sw.connect(sg); sg.connect(master);
+  trem.connect(tremAmt); tremAmt.connect(sg.gain);
+
+  sg.gain.setValueAtTime(0.0001, t0 + 0.72);
+  sg.gain.linearRampToValueAtTime(0.12, t0 + 0.76);
+  sg.gain.linearRampToValueAtTime(0.0001, t0 + 1.05);
+
+  s.start(t0 + 0.72); s.stop(t0 + 1.06);
+  trem.start(t0 + 0.72); trem.stop(t0 + 1.06);
+}
+
+function startAudio(){
+  if (audioOn) return;
+  if (!initAudio()) return;
+  if (ac.state === 'suspended') ac.resume().catch(function(){});
+  audioOn = true;
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setValueAtTime(0.0001, ac.currentTime);
+  master.gain.linearRampToValueAtTime(0.60, ac.currentTime + 0.5);   // 淡入，像屏幕亮起
+  sirenBurst();
+  alarmTimer = setInterval(sirenBurst, 1600);
+}
+
+function stopAudio(){
+  if (!audioOn || !ac) return;
+  audioOn = false;
+  if (alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; }
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setValueAtTime(master.gain.value, ac.currentTime);
+  master.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 0.5);
+  setTimeout(function(){ if (ac && ac.state === 'running') ac.suspend().catch(function(){}); }, 700);
+}
+
 /* ========== 上锁：全屏 + 指针锁定 ========== */
 function arm(){
   if (phase !== 'prank' || stopped || finished) return;
@@ -666,6 +799,7 @@ function enterPrank(){
   successView.classList.remove('on');
   bsod.style.display = 'flex';
   startNoise();
+  startAudio();                 // 在手势里起音频
   bsod.style.transition = 'none';
   bsod.style.opacity = '1';
   pctEl.textContent = '完成 0%';
@@ -741,6 +875,8 @@ function revealSuccess(){
   document.body.classList.remove('locked');
   document.body.classList.add('done');
   stopNoise();
+  stopAudio();
+  document.title = '星轨社区 · 深空纪元玩家论坛';
   bsod.style.display = 'none';
 
   const secs = Math.max(1, Math.round((Date.now() - prankStart) / 1000));
@@ -787,6 +923,7 @@ function backToForum(){
   document.body.classList.remove('locked');
   document.body.classList.remove('done');
   stopNoise();
+  stopAudio();
   successView.classList.remove('on');
   bsod.style.display = 'none';
   bsod.style.opacity = '1';
