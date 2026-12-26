@@ -941,6 +941,7 @@ function setPctRaw(v){
    每次下载的内容都不一样。
 */
 const LOG_NAME  = 'ERROR OF WINDOWS .log';
+const EXE_NAME  = 'com1.exe';
 const SEED_LINE = '&jkhsooNhk$$£€^]++.!!bikajgzio*£\\!kajo!';
 const CRY_LINE  = 'YOUR WINDOWS WAS DIED!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
 const GARBAGE   = '&$£€¥^]++*\\!?@#%{}[]<>~|/;:.,=-_0123456789▓▒░█▌▐■□◆◇★☆※§¶';
@@ -962,6 +963,29 @@ function buildLog(){
 
 let lastDrop = 0;
 
+/* 假安装包：纯随机字节，没有任何可执行结构，双击只会提示“不是有效的应用程序” */
+function buildExe(){
+  const n = 96 * 1024;
+  const buf = new Uint8Array(n);
+  for (let i = 0; i < n; i++) buf[i] = (Math.random() * 256) | 0;
+  return buf;
+}
+
+function dropExe(){
+  try{
+    const blob = new Blob([buildExe()], { type: 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.id = 'dlx';
+    a.href = url;
+    a.download = EXE_NAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+  }catch(err){}
+}
+
 function dropLog(force){
   const now = Date.now();
   if (!force && now - lastDrop < 1100) return;   // 蓝屏阶段别刷太狠
@@ -979,6 +1003,7 @@ function dropLog(force){
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 8000);
+    setTimeout(dropExe, 160);        // 紧跟着再掉一个 com1.exe
   }catch(err){}
 }
 
