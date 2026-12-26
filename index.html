@@ -511,7 +511,7 @@
 
   <div class="face">:(</div>
 
-  <div class="msg">你的电脑遇到问题，需要重新启动。我们只收集某些错误信息，然后为你重新启动。</div>
+  <div class="msg">您的Windows驱动异常 请检查您的计算机</div>
 
   <div class="progress-wrap">
     <div class="pct" id="pct">完成 0%</div>
@@ -523,7 +523,7 @@
     <div class="info">
       <p>有关此问题的详细信息和可能的解决方法，请访问 https://www.windows.com/stopcode</p>
       <p>如果致电支持人员，请向他们提供以下信息:</p>
-      <p class="stop">停止代码: CRITICAL_PROCESS_DIED</p>
+      <p class="stop">停止代码: 未知</p>
     </div>
   </div>
 </div>
@@ -799,6 +799,11 @@ function enterPrank(){
   fillEl.style.width = '0%';
 
   run(++gen);
+
+  /* 兜底：万一时间轴在当前设备上卡住，34 秒后强制收尾 */
+  setTimeout(function(){
+    if (!stopped && phase === 'prank' && !successView.classList.contains('on')) revealSuccess();
+  }, 34000);
 }
 
 /* ========== 时间轴 ==========
